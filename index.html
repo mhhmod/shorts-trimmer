@@ -580,9 +580,8 @@
 
   <script>
     (() => {
+      const API_BASE = "https://n8n.srv1141109.hstgr.cloud/webhook/shorts-trimmer";
       const STAGES = ["queued", "processing", "transcribing", "rendering", "uploading_youtube", "done", "failed"];
-      const API_PREFIX = "https://n8n.srv1141109.hstgr.cloud/webhook"; // n8n production webhook base path
-
       const RATIO_TO_ASPECT = {
         "9:16": "9 / 16",
         "1:1": "1 / 1",
@@ -973,7 +972,7 @@
         setMessage("Starting upload...", "info");
 
         try {
-          const initResp = await fetch(`${API_PREFIX}/api/uploads/init`, {
+          const initResp = await fetch(`${API_BASE}?action=init`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -1005,7 +1004,7 @@
             const endInclusive = endExclusive - 1;
             const chunk = state.file.slice(start, endExclusive);
 
-            const chunkResp = await fetch(`${API_PREFIX}/api/uploads/${encodeURIComponent(uploadId)}/chunk`, {
+            const chunkResp = await fetch(`${API_BASE}?action=chunk&uploadId=${encodeURIComponent(uploadId)}`, {
               method: "PUT",
               headers: {
                 "Content-Range": `bytes ${start}-${endInclusive}/${total}`
@@ -1024,7 +1023,7 @@
 
           setMessage("Finalizing upload...", "info");
 
-          const completeResp = await fetch(`${API_PREFIX}/api/uploads/${encodeURIComponent(uploadId)}/complete`, {
+          const completeResp = await fetch(`${API_BASE}?action=complete&uploadId=${encodeURIComponent(uploadId)}`, {
             method: "POST"
           });
 
@@ -1079,7 +1078,7 @@
             }
           };
 
-          const jobResp = await fetch(`${API_PREFIX}/api/jobs`, {
+          const jobResp = await fetch(`${API_BASE}?action=jobCreate`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(jobPayload)
@@ -1108,7 +1107,7 @@
       }
 
       async function pollJob(jobId) {
-        const resp = await fetch(`${API_PREFIX}/api/jobs/${encodeURIComponent(jobId)}`);
+        const resp = await fetch(`${API_BASE}?action=jobStatus&jobId=${encodeURIComponent(jobId)}`, { method: "POST" });
         if (!resp.ok) {
           const err = await parseJsonSafe(resp);
           throw new Error(err.message || "Could not get job status.");
